@@ -247,15 +247,17 @@ m[cc]=lp<=N/2?0:Math.exp(lp-z);
 }
 return m;
 }
-function bB(p,sw,fx,warm){
+function bB(p,sw,fx,warm,dm,sd){
 const{W,H,rows,cols}=p;
 let t=0;
 for(const r of rows)for(const v of r)t+=v;
 const d=t/(W*H);
 const l0=Math.log(d/(1-d));
+const dm2=dm===undefined?0.7:dm;
 const sg=z=>1/(1+Math.exp(-Math.max(-30,Math.min(30,z))));
 const rM=new Float64Array(W*H),cM=new Float64Array(W*H);
 if(warm&&RM&&RM.length===W*H){rM.set(RM);cM.set(CM);}
+else if(sd){for(let i=0;i<W*H;i++){const q=(((i*2654435761^sd*40503)>>>0)%200-100);rM[i]=q*0.0005;cM[i]=-q*0.0005;}}
 const wR=new Float64Array(W),wC=new Float64Array(H);
 const cv=(ix,ms)=>{
 if(fx){if(fx[ix]===F)return 1-1e-6;if(fx[ix]===E)return 1e-6;}
@@ -267,14 +269,14 @@ for(let x=0;x<W;x++)wR[x]=cv(y*W+x,cM[y*W+x]);
 const m=lM(wR,rows[y]);
 for(let x=0;x<W;x++){
 const mm=Math.min(1-1e-6,Math.max(1e-6,m[x]));
-rM[y*W+x]=0.7*rM[y*W+x]+0.3*(Math.log(mm/(1-mm))-(l0+cM[y*W+x]));
+rM[y*W+x]=dm2*rM[y*W+x]+(1-dm2)*(Math.log(mm/(1-mm))-(l0+cM[y*W+x]));
 }}
 for(let x=0;x<W;x++){
 for(let y=0;y<H;y++)wC[y]=cv(y*W+x,rM[y*W+x]);
 const m=lM(wC,cols[x]);
 for(let y=0;y<H;y++){
 const mm=Math.min(1-1e-6,Math.max(1e-6,m[y]));
-cM[y*W+x]=0.7*cM[y*W+x]+0.3*(Math.log(mm/(1-mm))-(l0+rM[y*W+x]));
+cM[y*W+x]=dm2*cM[y*W+x]+(1-dm2)*(Math.log(mm/(1-mm))-(l0+rM[y*W+x]));
 }}
 }
 const bl=new Float64Array(W*H);
@@ -283,9 +285,9 @@ RM=rM;CM=cM;
 return bl;
 }
 function uN(g){let n=0;for(let i=0;i<g.length;i++)if(g[i]===U)n++;return n;}
-function dc(p,g,th){
+function dc(p,g,th,dm,sd,w0){
 for(let rd=0;rd<3;rd++){
-const bl=bB(p,rd===0?SW:12,g,rd>0);
+const bl=bB(p,rd===0?SW:12,g,rd>0||w0,dm,rd===0?sd:0);
 LASTBL=bl;
 const cd=[];
 for(let i=0;i<g.length;i++){
@@ -419,20 +421,21 @@ if(pr==='solved')return g;
 if(pr==='contradiction')return g;
 }
 const base=g.slice();
-for(const th of[0.999,0.9999,0.99999]){
+const AT=[[0.999,0.7,0,0],[0.9999,0.7,0,1],[0.999,0.7,1,0],[0.99,0.7,0,1],[0.999,0.5,2,0],[0.99999,0.7,0,1]];
+for(let ai=0;ai<AT.length;ai++){
+const[th,dm,sd,w0]=AT[ai];
 if(WK>=pz)break;
 WKL=Math.min(pz,WKG);
 const gg=base.slice();
 let dr;
-try{dr=dc(p,gg,th);}catch(e){if(e!==B)throw e;dr='budget';}
+try{dr=dc(p,gg,th,dm,sd,w0);}catch(e){if(e!==B)throw e;dr='budget';}
 if(dr==='solved')return gg;
 if(dr==='contradiction')continue;
 if(dr==='budget')break;
 let pr;
-try{pr=pb(p,gg,2000,Math.min(pz,WK+25000));}catch(e){if(e!==B)throw e;break;}
+try{pr=pb(p,gg,2000,Math.min(pz,WK+(ai===0?25000:15000)));}catch(e){if(e!==B)throw e;break;}
 if(pr==='solved')return gg;
 if(pr==='contradiction')continue;
-const ru=uN(gg);
 BL=LASTBL;
 let r=null,cut=false;
 WKL=Math.min(pz,WK+(cl<=900?15000:cl<=2500?25000:35000));
@@ -440,8 +443,6 @@ try{r=sr(p,gg,0);}catch(e){if(e!==B)throw e;cut=true;}
 BL=null;
 if(r)return r;
 nd=0;
-if(ru<250)continue;
-break;
 }
 WKL=Math.min(pz,WKG);
 let r=null;
